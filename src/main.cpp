@@ -1,3 +1,6 @@
+#include "SDL3/SDL_audio.h"
+#include "SDL3/SDL_init.h"
+#include "SDL3/SDL_stdinc.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL.h>
@@ -12,38 +15,106 @@
 const int cWidth = 300;
 const int cHeight = 200;
 
-SDL_Window *window = nullptr;
-SDL_Renderer *render = nullptr;
+struct AppState {
+    SDL_Window *window = nullptr;
+    SDL_Renderer *render = nullptr;
 
-SDL_Texture *tx = nullptr;
+    SDL_Texture *tx = nullptr;
 
+    SDL_AudioStream *playbackStream = nullptr;
+    SDL_AudioStream *recordingStream = nullptr;
+};
 
 void log_error(void) {
     log("Got error: %s", SDL_GetError());
 }
 
-SDL_Texture *load_image(const char* filename) {
+SDL_Texture *load_image(AppState *app, const char* filename) {
     std::string path = std::string(SDL_GetBasePath()) + filename;
-    return SDL_LoadTexture(render, path.c_str());
+    return SDL_LoadTexture(app->render, path.c_str());
 }
 
 
-SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[]) {
-    if( !SDL_Init(SDL_INIT_VIDEO) ) {
+void NoiseCallback(void *appdata, SDL_AudioStream *stream, int add_bytes, int total) {
+    AppState* app = (AppState*)appdata;
+
+    for( int i = 0; i < add_bytes; i += 4) {
+        Sint16 r0 = std::sin(i / 200.0)*1000;
+        Sint16 samples[2]{ r0, r0};
+        SDL_PutAudioStreamData(stream, samples, 4);
+    }
+}
+
+void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int total_bytes) {
+    AppState *app = (AppState*)appdata;
+
+    const int cLen = 8192;
+
+    Sint16 buf[cLen];
+
+    int read = SDL_GetAudioStreamData(stream, buf, 8192);
+
+    SDL_PutAudioStreamData(app->playbackStream, buf, read);
+}
+
+
+SDL_AudioStream *OpenAudioStream(AppState *app, SDL_AudioDeviceID devid, SDL_AudioStreamCallback callback) {
+    SDL_AudioSpec audioSpec{ SDL_AUDIO_S16LE, 2, 48000 };
+
+    SDL_AudioStream* playbackStream = SDL_OpenAudioDeviceStream(devid, &audioSpec, callback, app);
+
+    if( playbackStream == nullptr ) {
+        return nullptr;
+    }
+    if( !SDL_ResumeAudioStreamDevice(playbackStream) ) {
+        return nullptr;
+    }
+    return playbackStream;
+}
+
+
+SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
+    AppState* app = new AppState();
+    *appPointer = app;
+
+    if( !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) ) {
         log_error();
         return SDL_APP_FAILURE;
     }
 
-    if ( !SDL_CreateWindowAndRenderer("frogcorder", cWidth, cHeight, 0, &window, &render)) {
+    if ( !SDL_CreateWindowAndRenderer("frogcorder", cWidth, cHeight, 0,
+            &(app->window), &(app->render) )) {
+
         log_error();
         return SDL_APP_FAILURE;
     }
 
-    tx = load_image("frog.png");
-    if (tx == nullptr) {
+    app->tx = load_image(app, "frog.png");
+    if (app->tx == nullptr) {
         log_error();
         return SDL_APP_FAILURE;
     }
+
+    // audio stuff
+    SDL_AudioStream *playbackStream = OpenAudioStream(app, SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
+
+    if( playbackStream == nullptr ) {
+        log_error();
+        return SDL_APP_FAILURE;
+    }
+
+    app->playbackStream = playbackStream;
+
+
+    SDL_AudioStream *recordingStream = OpenAudioStream(app, SDL_AUDIO_DEVICE_DEFAULT_RECORDING, MicCallback);
+
+    if( recordingStream == nullptr ) {
+           log_error();
+           return SDL_APP_FAILURE;
+    }
+
+    app->recordingStream = recordingStream;
+
 
     return SDL_APP_CONTINUE;
 }
@@ -58,19 +129,23 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 }
 
 
-void spr(SDL_Texture* texture, float x, float y) {
+void spr(void* appstate, SDL_Texture* texture, float x, float y) {
+    AppState* app = (AppState*)appstate;
+
     SDL_FRect frect { x, y, (float)texture->w, (float)texture->h};
-    SDL_RenderTexture(render, tx, NULL, &frect);
+    SDL_RenderTexture(app->render, texture, NULL, &frect);
 }
 
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
-    SDL_SetRenderDrawColor(render, 255, 255, 255, 255);
-    SDL_RenderClear(render);
+    AppState* app = (AppState*)appstate;
 
-    spr(tx, 0, 0);
+    SDL_SetRenderDrawColor(app->render, 255, 255, 255, 255);
+    SDL_RenderClear(app->render);
 
-    SDL_RenderPresent(render);
+    spr(app, app->tx, 0, 0);
+
+    SDL_RenderPresent(app->render);
 
     return SDL_APP_CONTINUE;
 }
