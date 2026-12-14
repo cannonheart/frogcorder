@@ -6,7 +6,6 @@ project(frogcorder)
 
 # bring in the libs (we need source...)
 add_subdirectory(vendor/SDL EXCLUDE_FROM_ALL)
-#add_subdirectory(vendor/SDL_image EXCLUDE_FROM_ALL)
 
 # add my file
 add_executable(frogcorder src/main.cpp)

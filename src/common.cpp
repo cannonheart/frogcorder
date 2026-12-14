@@ -14,6 +14,8 @@ struct AppState {
 
     SDL_AudioStream *playbackStream = nullptr;
     SDL_AudioStream *recordingStream = nullptr;
+
+    SDL_IOStream *wav = nullptr;
 };
 
 #endif

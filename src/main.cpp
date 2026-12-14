@@ -11,12 +11,18 @@
 
 
 SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
+    SDL_Log("SDL_AppInit");
 
     AppState* app = new AppState();
     *appPointer = app;
 
-   SDL_AppResult visualRes = initVisual(app);
-   if( visualRes != SDL_APP_CONTINUE ) {
+    if( !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) ) {
+        log_error();
+        return SDL_APP_FAILURE;
+    }
+
+    SDL_AppResult visualRes = initVisual(app);
+    if( visualRes != SDL_APP_CONTINUE ) {
          return visualRes;
     }
 

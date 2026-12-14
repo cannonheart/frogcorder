@@ -21,10 +21,6 @@ void spr(void* appstate, SDL_Texture* texture, float x, float y) {
 
 
 SDL_AppResult initVisual(AppState *app) {
-    if( !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) ) {
-        log_error();
-        return SDL_APP_FAILURE;
-    }
 
     if ( !SDL_CreateWindowAndRenderer("frogcorder", cWidth, cHeight, 0,
             &(app->window), &(app->render) )) {
