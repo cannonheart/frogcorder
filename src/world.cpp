@@ -33,6 +33,10 @@ class Sprite {
             }
         };
 
+        ~Sprite() {
+            SDL_DestroyTexture(tx);
+        }
+
         void render() {
             SDL_FRect frect { pos.x, pos.y, (float)tx->w, (float)tx->h};
             SDL_RenderTexture(app->render, tx, NULL, &frect);
@@ -55,19 +59,15 @@ class UIButton : public Sprite {
 
 class World {
     public:
-        vector<Sprite*> sprites;
-
-        ~World();
+        vector<unique_ptr<Sprite>> sprites;
 
         void render() {
-            for( Sprite *s : sprites ) {
+            for( unique_ptr<Sprite> &s : sprites ) {
                 s->render();
             }
         };
         void click(v2 position) {
-            for( Sprite *s : sprites) {
 
-            }
         };
 };
 

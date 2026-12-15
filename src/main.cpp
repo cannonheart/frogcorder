@@ -31,8 +31,8 @@ SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
 
         initAudio(app);
 
-        Sprite *frog = new Sprite(app, "frog.png");
-        app->world->sprites.push_back(frog);
+        unique_ptr<Sprite> frog = make_unique<Sprite>(app, "frog.png");
+        app->world->sprites.push_back(std::move(frog));
 
     } catch (const exception &e) {
         SDL_Log("%s", e.what());
