@@ -15,12 +15,14 @@ const int cWavHeaderBytes = 44;
 const int cWavFilesizeByte = 4;
 const int cWavDataSizeByte = 40;
 
+const bool verbose = false;
 
 /**
  * size: the number of bytes. NOT ELEMENTS, BYTES.
  */
 void wavAppend(SDL_IOStream *stream, Sint16 *data, Uint32 size) {
-    SDL_Log("wav: start wavAppend");
+    if(verbose) SDL_Log("wav: start wavAppend");
+
     // write data
     Sint64 finalByte = SDL_SeekIO(stream, 0, SDL_IO_SEEK_END);
 
@@ -28,7 +30,7 @@ void wavAppend(SDL_IOStream *stream, Sint16 *data, Uint32 size) {
     finalByte += size;
 
     // patch sizes
-    SDL_Log("wav: new length %lli", finalByte);
+    if(verbose) SDL_Log("wav: new length %lli", finalByte);
     SDL_SeekIO(stream, cWavFilesizeByte, SDL_IO_SEEK_SET);
 
     Sint64 filesize = finalByte - 8;
@@ -38,7 +40,7 @@ void wavAppend(SDL_IOStream *stream, Sint16 *data, Uint32 size) {
     Sint64 datasize = finalByte - cWavHeaderBytes;
     SDL_WriteIO(stream, &datasize, 4);
 
-    SDL_Log("wav: finished wavAppend");
+    if(verbose) SDL_Log("wav: finished wavAppend");
 }
 
 
@@ -107,11 +109,9 @@ SDL_IOStream *wavStart(string path) {
 
 
 void wavFinish(SDL_IOStream *stream) {
-    SDL_Log("wav: start wavFinish");
+    SDL_Log("wav: finished stream");
 
     SDL_CloseIO(stream);
-
-    SDL_Log("wav: finished wavFinish");
 }
 
 

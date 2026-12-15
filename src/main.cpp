@@ -1,3 +1,4 @@
+#include "SDL3/SDL_events.h"
 #define SDL_MAIN_USE_CALLBACKS 1
 
 #include <SDL3/SDL.h>
@@ -8,6 +9,7 @@
 #include "helper.cpp"
 #include "audio.cpp"
 #include "visual.cpp"
+#include "record.cpp"
 
 
 SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
@@ -26,18 +28,22 @@ SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
          return visualRes;
     }
 
-    SDL_AppResult audioRes = initAudio(app);
-    if( audioRes != SDL_APP_CONTINUE ) {
-        return audioRes;
-    }
+    initAudio(app);
 
     return SDL_APP_CONTINUE;
 }
 
 
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
+    AppState *app = (AppState*)appstate;
+
     if( event->type == SDL_EVENT_QUIT) {
         return SDL_APP_SUCCESS;
+
+    } else if( event->type == SDL_EVENT_MOUSE_BUTTON_DOWN ) {
+        startRecording(app);
+    } else if( event->type == SDL_EVENT_MOUSE_BUTTON_UP ) {
+        finishRecording(app);
     }
 
     return SDL_APP_CONTINUE;
@@ -59,5 +65,5 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 
 void SDL_AppQuit(void *appstate, SDL_AppResult result) {
-
+    SDL_Log("SDL_AppQuit");
 }
