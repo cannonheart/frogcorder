@@ -10,7 +10,9 @@ using namespace std;
 #include "wav.cpp"
 #include "audio.cpp"
 
+
 void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int total_bytes) {
+
     AppState *app = (AppState*)appdata;
 
     if( app->wav == nullptr ) {
@@ -34,7 +36,6 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
 
 
 void startRecording(AppState *app) {
-
 
     // get the time to create filename
     SDL_Time nsTime;

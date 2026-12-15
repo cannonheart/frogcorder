@@ -5,45 +5,55 @@
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_render.h>
 
-#include "common.cpp"
+#include "appstate.cpp"
 #include "helper.cpp"
 #include "audio.cpp"
 #include "visual.cpp"
-#include "record.cpp"
+#include "world.cpp"
 
 
 SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
-    SDL_Log("SDL_AppInit");
 
-    AppState* app = new AppState();
-    *appPointer = app;
+    try {
+        SDL_Log("SDL_AppInit");
 
-    if( !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) ) {
-        log_error();
+        AppState* app = new AppState();
+        *appPointer = app;
+
+        app->world = new World();
+
+        if( !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) ) {
+            log_error();
+            return SDL_APP_FAILURE;
+        }
+
+        initVisual(app);
+
+        initAudio(app);
+
+        Sprite *frog = new Sprite(app, "frog.png");
+        app->world->sprites.push_back(frog);
+
+    } catch (const exception &e) {
+        SDL_Log("%s", e.what());
         return SDL_APP_FAILURE;
     }
-
-    SDL_AppResult visualRes = initVisual(app);
-    if( visualRes != SDL_APP_CONTINUE ) {
-         return visualRes;
-    }
-
-    initAudio(app);
 
     return SDL_APP_CONTINUE;
 }
 
 
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
-    AppState *app = (AppState*)appstate;
+    try {
+        AppState *app = (AppState*)appstate;
 
-    if( event->type == SDL_EVENT_QUIT) {
-        return SDL_APP_SUCCESS;
+        if( event->type == SDL_EVENT_QUIT) {
+            return SDL_APP_SUCCESS;
+        }
 
-    } else if( event->type == SDL_EVENT_MOUSE_BUTTON_DOWN ) {
-        startRecording(app);
-    } else if( event->type == SDL_EVENT_MOUSE_BUTTON_UP ) {
-        finishRecording(app);
+    } catch (const exception &e) {
+        SDL_Log("%s", e.what());
+        return SDL_APP_FAILURE;
     }
 
     return SDL_APP_CONTINUE;
@@ -51,19 +61,33 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
 
 SDL_AppResult SDL_AppIterate(void *appstate) {
-    AppState* app = (AppState*)appstate;
+    try {
+        AppState* app = (AppState*)appstate;
 
-    SDL_SetRenderDrawColor(app->render, 255, 255, 255, 255);
-    SDL_RenderClear(app->render);
+        SDL_SetRenderDrawColor(app->render, 255, 255, 255, 255);
+        SDL_RenderClear(app->render);
 
-    spr(app, app->tx, 0, 0);
+        app->world->render();
 
-    SDL_RenderPresent(app->render);
+        SDL_RenderPresent(app->render);
+
+    } catch (const exception &e) {
+        SDL_Log("%s", e.what());
+        return SDL_APP_FAILURE;
+    }
 
     return SDL_APP_CONTINUE;
 }
 
 
 void SDL_AppQuit(void *appstate, SDL_AppResult result) {
-    SDL_Log("SDL_AppQuit");
+    try {
+        SDL_Log("SDL_AppQuit");
+
+        AppState* app = (AppState*)appstate;
+        delete app;
+
+    } catch (const exception &e) {
+        SDL_Log("%s", e.what());
+    }
 }

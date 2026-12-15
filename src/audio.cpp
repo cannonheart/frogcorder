@@ -7,7 +7,7 @@ using namespace std;
 
 #include <SDL3/SDL.h>
 
-#include "common.cpp"
+#include "appstate.cpp"
 #include "helper.cpp"
 
 
