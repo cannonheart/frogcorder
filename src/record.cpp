@@ -36,6 +36,7 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
 
 
 void startRecording(AppState *app) {
+    app->recording = true;
 
     // get the time to create filename
     SDL_Time nsTime;
@@ -67,6 +68,8 @@ void startRecording(AppState *app) {
 
 void finishRecording(AppState *app) {
     SDL_Log("record: finish recording");
+
+    app->recording = false;
 
     // close recording stream and device
     SDL_DestroyAudioStream(app->recordingStream);

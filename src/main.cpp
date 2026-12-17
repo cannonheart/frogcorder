@@ -10,6 +10,8 @@
 #include "audio.cpp"
 #include "visual.cpp"
 #include "world.cpp"
+#include "record.cpp"
+#include "buttons.cpp"
 
 
 SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
@@ -20,7 +22,7 @@ SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
         AppState* app = new AppState();
         *appPointer = app;
 
-        app->world = new World();
+        app->world = new World(app);
 
         if( !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) ) {
             log_error();
@@ -31,8 +33,29 @@ SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
 
         initAudio(app);
 
-        unique_ptr<Sprite> frog = make_unique<Sprite>(app, "frog.png");
+        // bg
+        auto bg = make_unique<Sprite>(app, "bg.png");
+        app->world->sprites.push_back(std::move(bg));
+
+        // frog
+        auto frog = make_unique<Sprite>(app, "frog.png");
+        frog->addFrame("frog2.png");
         app->world->sprites.push_back(std::move(frog));
+
+        // stand
+        auto stand = make_unique<Sprite>(app, "stand.png");
+        app->world->sprites.push_back(std::move(stand));
+
+
+        // record button
+        auto btnRec = make_unique<ButtonRec>(
+            app, "button_rec.png", "button_rec_hover.png",
+            "button_rec_recording.png", "button_rec_recording_hover.png");
+
+        btnRec->pos.x = 120.0f;
+        btnRec->pos.y = 120.0f;
+
+        app->world->sprites.push_back(std::move(btnRec));
 
     } catch (const exception &e) {
         SDL_Log("%s", e.what());
@@ -49,6 +72,14 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
 
         if( event->type == SDL_EVENT_QUIT) {
             return SDL_APP_SUCCESS;
+
+        } else if( event->type == SDL_EVENT_MOUSE_BUTTON_UP ) {
+            v2 pos = { event->button.x, event->button.y };
+            app->world->click(pos);
+
+        } else if( event->type == SDL_EVENT_MOUSE_MOTION ) {
+            v2 pos = { event->button.x, event->button.y };
+            app->world->mouseMove(pos);
         }
 
     } catch (const exception &e) {
