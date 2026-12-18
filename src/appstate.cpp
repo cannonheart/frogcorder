@@ -21,13 +21,14 @@ class AppState {
         SDL_AudioStream *playbackStream = nullptr;
 
         SDL_AudioStream *recordingStream = nullptr;
-        bool recording;
+        atomic<int> recording;
 
         SDL_IOStream *wav = nullptr;
 
         World *world = nullptr;
 
         atomic<float> gainKnob;
+        atomic<int> loopback;
         atomic<float> level;
 };
 

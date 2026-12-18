@@ -1,8 +1,8 @@
 #ifndef FILE_FROG
 #define FILE_FROG
 
-#include "world.cpp"
-#include "imath.cpp"
+#include "../imath.cpp"
+#include "sprite.cpp"
 
 
 class Frog : public Sprite {

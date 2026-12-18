@@ -9,9 +9,12 @@
 #include "helper.cpp"
 #include "audio.cpp"
 #include "visual.cpp"
-#include "world.cpp"
-#include "buttons.cpp"
-#include "frog.cpp"
+
+#include "world/frog.cpp"
+#include "world/world.cpp"
+#include "world/sprite.cpp"
+#include "world/button_rec.cpp"
+#include "world/knob_gain.cpp"
 
 
 SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
@@ -55,6 +58,15 @@ SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
 
         app->world->sprites.push_back(std::move(btnRec));
 
+        // gain dial
+        auto gain = make_unique<KnobGain>(
+            app, "knob.png", "knob_hover.png", "knob_press.png", 0.5f);
+
+        gain->pos.x = 14.0f;
+        gain->pos.y = 137.0f;
+
+        app->world->sprites.push_back(std::move(gain));
+
     } catch (const exception &e) {
         SDL_Log("%s", e.what());
         return SDL_APP_FAILURE;
@@ -72,8 +84,11 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
             return SDL_APP_SUCCESS;
 
         } else if( event->type == SDL_EVENT_MOUSE_BUTTON_UP ) {
+            app->world->onMouseUp();
+
+        } else if( event->type == SDL_EVENT_MOUSE_BUTTON_DOWN ) {
             v2 pos = { event->button.x, event->button.y };
-            app->world->click(pos);
+            app->world->onMouseDown(pos);
 
         } else if( event->type == SDL_EVENT_MOUSE_MOTION ) {
             v2 pos = { event->button.x, event->button.y };
@@ -114,7 +129,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result) {
         AppState* app = (AppState*)appstate;
         SDL_Log("SDL_AppQuit");
 
-        if( app->recording ) finishRecording(app);
+        if( app->recording.load() ) finishRecording(app);
 
         delete app;
 

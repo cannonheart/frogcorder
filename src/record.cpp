@@ -14,10 +14,6 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
 
     AppState *app = (AppState*)appdata;
 
-    if( app->wav == nullptr ) {
-        SDL_LogError(SDL_LOG_CATEGORY_AUDIO, "record: wav file handle is nullptr");
-    }
-
     const int cLen = 1024;
 
     Sint16 buf[cLen];
@@ -32,37 +28,68 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
 
         //TODO apply gain
 
-        wavAppend(app->wav, buf, bytes);
+        // only write to file if it's open
+        if( app->wav != nullptr ) {
+            wavAppend(app->wav, buf, bytes);
+        }
 
+        // do summary for level measurment
         for( int i = 0; i < (bytes / 2); i++ ) {
             tot += buf[i] * buf[i];
             totCount++;
         }
+
+        //loopback to speaker
+        if( app->loopback.load() ) {
+            SDL_PutAudioStreamData(app->playbackStream, buf, bytes);
+        }
     }
 
-    int avgInt = (tot / totCount);
-    float avg = avgInt / (65536.0f/2);
+    if( app->recording.load() ) {
+        int avgInt = (tot / totCount);
+        float avg = avgInt / (65536.0f/2);
 
-    float compressed = sqrt(avg);
+        float compressed = sqrt(avg);
 
-    float level = lerpClamped(0, 1.0, lerp(-0.3, 1.3, compressed));
+        float prevLevel = app->level.load();
+        float level = lerpClamped(0, 1.0, lerp(-0.3, 1.3, compressed));
 
-    float dt = (float)totCount / 44100;
+        float dt = (float)totCount / 44100;
 
-    float levelSlow = lerp(app->level.load(), level, 1 * dt);
-    float levelFast = lerp(app->level.load(), level, 3 * dt);
+        float speed = (level > prevLevel) ? 4.0 : 2.0;
+        level = lerp(prevLevel, level, speed * dt);
 
-    level = max(levelSlow, levelFast);
+        app->level.store(level);
+    }
+}
 
-    SDL_Log("%f", level);
-    app->level.store(level);
-    //loopback to speaker
-    //SDL_PutAudioStreamData(app->playbackStream, buf, read);
+
+void openMic(AppState *app) {
+    if( app->recordingStream != nullptr ) return;
+
+    // set up recording stream
+    SDL_AudioStream *recordingStream = OpenAudioStream(app, SDL_AUDIO_DEVICE_DEFAULT_RECORDING, MicCallback);
+
+    if( recordingStream == nullptr ) {
+        log_error();
+        return;
+    }
+
+    app->recordingStream = recordingStream;
+}
+
+
+void closeMic(AppState *app) {
+    // close recording stream and device
+    SDL_PauseAudioStreamDevice(app->recordingStream);
+    SDL_FlushAudioStream(app->recordingStream);
+    SDL_DestroyAudioStream(app->recordingStream);
+    app->recordingStream = nullptr;
 }
 
 
 void startRecording(AppState *app) {
-    app->recording = true;
+    app->recording.store(true);
 
     // get the time to create filename
     SDL_Time nsTime;
@@ -82,26 +109,15 @@ void startRecording(AppState *app) {
     SDL_IOStream *wav = wavStart(prefPathFile);
     app->wav = wav;
 
-    // set up recording stream
-    SDL_AudioStream *recordingStream = OpenAudioStream(app, SDL_AUDIO_DEVICE_DEFAULT_RECORDING, MicCallback);
-
-    if( recordingStream == nullptr ) {
-        throw runtime_error(SDL_GetError());
-    }
-
-    app->recordingStream = recordingStream;
+    openMic(app);
 }
 
 void finishRecording(AppState *app) {
     SDL_Log("record: finish recording");
 
-    app->recording = false;
+    app->recording.store(false);
 
-    // close recording stream and device
-    SDL_PauseAudioStreamDevice(app->recordingStream);
-    SDL_FlushAudioStream(app->recordingStream);
-    SDL_DestroyAudioStream(app->recordingStream);
-    app->recordingStream = nullptr;
+    closeMic(app);
 
     // close the file
     wavFinish(app->wav);
