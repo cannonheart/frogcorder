@@ -13,7 +13,14 @@ using namespace std;
 void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int total_bytes) {
 
     AppState *app = (AppState*)appdata;
+    float gain = app->gainKnob;
+    bool loopback = app->loopback.load();
 
+    // convert gain to some exponential bullshit
+    gain = gain * 2 ;
+    gain = gain * gain;
+
+    // now we are doing audio!
     const int cLen = 1024;
 
     Sint16 buf[cLen];
@@ -23,10 +30,14 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
     long long tot = 0;
     long totCount = 0;
 
+
     while( bytes != 0 ) {
         bytes = SDL_GetAudioStreamData(stream, buf, cLen);
 
-        //TODO apply gain
+        // apply gain
+        for( int i = 0; i < (bytes / 2); i++ ) {
+            buf[i] = buf[i] * gain;
+        }
 
         // only write to file if it's open
         if( app->wav != nullptr ) {
@@ -40,7 +51,7 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
         }
 
         //loopback to speaker
-        if( app->loopback.load() ) {
+        if( loopback ) {
             SDL_PutAudioStreamData(app->playbackStream, buf, bytes);
         }
     }
