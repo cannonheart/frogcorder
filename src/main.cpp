@@ -15,6 +15,7 @@
 #include "world/sprite.cpp"
 #include "world/button_rec.cpp"
 #include "world/knob_gain.cpp"
+#include "world/button_folder.cpp"
 
 
 SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
@@ -66,6 +67,16 @@ SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
         gain->pos.y = 137.0f;
 
         app->world->sprites.push_back(std::move(gain));
+
+        // folder button
+        auto folder = make_unique<ButtonFolder>(
+            app, "button_folder.png", "button_folder_hover.png", "button_folder_hover.png"
+        );
+
+        folder->pos.x = 244.0f;
+        folder->pos.y = 147.0f;
+
+        app->world->sprites.push_back(std::move(folder));
 
     } catch (const exception &e) {
         SDL_Log("%s", e.what());

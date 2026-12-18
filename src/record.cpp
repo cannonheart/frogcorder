@@ -8,6 +8,7 @@ using namespace std;
 #include "wav.cpp"
 #include "audio.cpp"
 #include "imath.cpp"
+#include "lib/prefpath.cpp"
 
 
 void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int total_bytes) {
@@ -113,9 +114,7 @@ void startRecording(AppState *app) {
     snprintf(filename, 32, "%04d-%02d-%02d %02d_%02d_%02d.wav", d.year, d.month, d.day, d.hour, d.minute, d.second);
 
     // open wav file
-    char* prefPath = SDL_GetPrefPath("cannonheart", "frogcorder");
-    string prefPathFile = (string)prefPath + filename;
-    SDL_free(prefPath);
+    string prefPathFile = (string)prefPath() + filename;
 
     SDL_IOStream *wav = wavStart(prefPathFile);
     app->wav = wav;
