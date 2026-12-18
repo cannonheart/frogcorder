@@ -1,7 +1,6 @@
 #ifndef FILE_WORLD_H
 #define FILE_WORLD_H
 
-#include <functional>
 #include <vector>
 using namespace std;
 

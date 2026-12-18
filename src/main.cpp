@@ -10,8 +10,8 @@
 #include "audio.cpp"
 #include "visual.cpp"
 #include "world.cpp"
-#include "record.cpp"
 #include "buttons.cpp"
+#include "frog.cpp"
 
 
 SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
@@ -38,14 +38,12 @@ SDL_AppResult SDL_AppInit(void **appPointer, int argc, char *argv[]) {
         app->world->sprites.push_back(std::move(bg));
 
         // frog
-        auto frog = make_unique<Sprite>(app, "frog.png");
-        frog->addFrame("frog2.png");
+        auto frog = make_unique<Frog>(app, "frog.png", "frog2.png");
         app->world->sprites.push_back(std::move(frog));
 
         // stand
         auto stand = make_unique<Sprite>(app, "stand.png");
         app->world->sprites.push_back(std::move(stand));
-
 
         // record button
         auto btnRec = make_unique<ButtonRec>(
@@ -113,9 +111,11 @@ SDL_AppResult SDL_AppIterate(void *appstate) {
 
 void SDL_AppQuit(void *appstate, SDL_AppResult result) {
     try {
+        AppState* app = (AppState*)appstate;
         SDL_Log("SDL_AppQuit");
 
-        AppState* app = (AppState*)appstate;
+        if( app->recording ) finishRecording(app);
+
         delete app;
 
     } catch (const exception &e) {
