@@ -18,22 +18,26 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
     bool loopback = app->loopback.load();
 
     // convert gain to some exponential bullshit
-    gain = gain * 2 ;
-    gain = gain * gain;
+    gain = gain * 2 ; // map to 0->2
+    gain = gain * gain; //expo!
 
     // now we are doing audio!
     const int cLen = 1024;
 
     Sint16 buf[cLen];
 
-    int bytes = -1;
+    int bytes = 1;
 
     long long tot = 0;
     long totCount = 0;
 
 
-    while( bytes != 0 ) {
+    while( bytes > 0 ) {
         bytes = SDL_GetAudioStreamData(stream, buf, cLen);
+        if( bytes == -1 ) {
+            log_error();
+            return;
+        }
 
         // apply gain
         for( int i = 0; i < (bytes / 2); i++ ) {
@@ -57,8 +61,9 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
         }
     }
 
-    if( app->recording.load() ) {
+    if( app->recording.load() && totCount > 0 ) {
         int avgInt = (tot / totCount);
+
         float avg = avgInt / (65536.0f/2);
 
         float compressed = sqrt(avg);
@@ -77,6 +82,8 @@ void MicCallback(void *appdata, SDL_AudioStream* stream, int add_bytes, int tota
 
 
 void openMic(AppState *app) {
+    SDL_Log("record: open mic");
+
     if( app->recordingStream != nullptr ) return;
 
     // set up recording stream
@@ -92,6 +99,10 @@ void openMic(AppState *app) {
 
 
 void closeMic(AppState *app) {
+    SDL_Log("record: close mic");
+
+    if( app->recordingStream == nullptr ) return;
+
     // close recording stream and device
     SDL_PauseAudioStreamDevice(app->recordingStream);
     SDL_FlushAudioStream(app->recordingStream);

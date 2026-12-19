@@ -2,6 +2,7 @@
 #define FILE_WAV
 
 #include "SDL3/SDL_iostream.h"
+#include "SDL3/SDL_log.h"
 #include "SDL3/SDL_stdinc.h"
 #include <string>
 using namespace std;
@@ -33,7 +34,7 @@ void wavAppend(SDL_IOStream *stream, Sint16 *data, Uint32 size) {
     if(verbose) SDL_Log("wav: new length %lli", finalByte);
     SDL_SeekIO(stream, cWavFilesizeByte, SDL_IO_SEEK_SET);
 
-    Sint64 filesize = finalByte - 8;
+    Sint32 filesize = finalByte - 8;
     SDL_WriteIO(stream, &filesize, 4);
 
     SDL_SeekIO(stream, cWavDataSizeByte, SDL_IO_SEEK_SET);
@@ -48,6 +49,9 @@ SDL_IOStream *wavStart(string path) {
     SDL_Log("wav: start writing wav at %s", path.c_str());
 
     SDL_IOStream *stream = SDL_IOFromFile(path.c_str(), "w");
+    if( stream == nullptr ) {
+        SDL_LogError(SDL_LOG_CATEGORY_AUDIO, "couldn't open file: %s", SDL_GetError());
+    }
 
     // write the damn header
     //TODO do some abstraction so that we error handle the writes
